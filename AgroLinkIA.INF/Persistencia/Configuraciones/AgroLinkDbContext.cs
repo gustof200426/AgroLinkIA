@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 using AgroLinkIA.DOM.Entidades;
@@ -14,6 +14,8 @@ namespace AgroLinkIA.INF.Persistencia.Configuraciones
         }
 
         public DbSet<Cultivo> Cultivos { get; set; }
+        public DbSet<TipoCultivo> TiposCultivo { get; set; }
+        public DbSet<EstadoCultivo> EstadosCultivo { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

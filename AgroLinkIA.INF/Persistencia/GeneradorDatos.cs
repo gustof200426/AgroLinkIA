@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 using AgroLinkIA.DOM.Entidades;
@@ -9,7 +9,38 @@ namespace AgroLinkIA.INF.Persistencia
     {
         private static readonly Random _rnd = new Random(42);
 
-        // ── Datos reales colombianos ───────────────────────────────────
+        // IDs de TipoCultivo (deben coincidir con los sembrados en DatosIniciales)
+        // 1=Cereal, 2=Tubérculo, 3=Fruta, 4=Estimulante, 5=Industrial, 6=Hortaliza, 7=Leguminosa
+        private static readonly Dictionary<string, int> _tipoPorCultivo = new()
+        {
+            { "Maíz",            1 },
+            { "Café",            4 },
+            { "Papa",            2 },
+            { "Arroz",           1 },
+            { "Caña de Azúcar",  5 },
+            { "Plátano",         3 },
+            { "Yuca",            2 },
+            { "Tomate",          6 },
+            { "Frijol",          7 },
+            { "Cacao",           4 },
+            { "Aguacate",        3 },
+            { "Mango",           3 },
+            { "Banano",          3 },
+            { "Cebolla",         6 },
+            { "Zanahoria",       6 },
+            { "Trigo",           1 },
+            { "Soya",            7 },
+            { "Sorgo",           1 },
+            { "Algodón",         5 },
+            { "Palma de Aceite", 5 }
+        };
+
+        // IDs de EstadoCultivo (1=Activo, 2=En riesgo, 3=En cosecha, 4=Finalizado, 5=Planificado)
+        // Pesos: Activo es el más frecuente
+        private static readonly int[] _estadosIds = new[]
+        {
+            1, 1, 1, 1, 1, 1, 2, 3, 4, 5
+        };
 
         private static readonly string[] _cultivos = new[]
         {
@@ -63,13 +94,6 @@ namespace AgroLinkIA.INF.Persistencia
             "#E91E63", "#4CAF50", "#FF9800", "#673AB7"
         };
 
-        private static readonly string[] _estados = new[]
-        {
-            "Activo", "Activo", "Activo", "Activo",
-            "Activo", "Activo", "En riesgo", "En cosecha",
-            "Finalizado", "Planificado"
-        };
-
         private static readonly string[] _notas = new[]
         {
             "Desarrollo vegetativo óptimo. Riego programado.",
@@ -89,8 +113,6 @@ namespace AgroLinkIA.INF.Persistencia
             "Implementación de riego por goteo en proceso."
         };
 
-        // ── Generador principal ────────────────────────────────────────
-
         public static List<Cultivo> GenerarCultivos(int cantidad = 100)
         {
             var lista = new List<Cultivo>();
@@ -103,18 +125,14 @@ namespace AgroLinkIA.INF.Persistencia
                 var variedad = variedades[_rnd.Next(variedades.Length)];
                 var zona = _zonas[_rnd.Next(_zonas.Length)];
                 var color = _colores[i % _colores.Length];
-                var estado = _estados[_rnd.Next(_estados.Length)];
+                var estadoId = _estadosIds[_rnd.Next(_estadosIds.Length)];
+                var tipoId = _tipoPorCultivo[nombreCultivo];
                 var nota = _notas[_rnd.Next(_notas.Length)];
 
-                // Fecha de siembra aleatoria en los últimos 18 meses
                 var diasOffset = _rnd.Next(0, 540);
                 var fechaSiembra = fechaBase.AddDays(diasOffset);
-
-                // Duración del ciclo según el cultivo (en días)
                 var duracionCiclo = ObtenerDuracionCiclo(nombreCultivo);
                 var fechaCosecha = fechaSiembra.AddDays(duracionCiclo);
-
-                // Hectáreas según el tipo de cultivo
                 var hectareas = ObtenerHectareas(nombreCultivo);
 
                 lista.Add(new Cultivo
@@ -124,7 +142,8 @@ namespace AgroLinkIA.INF.Persistencia
                     HectareasSembradas = hectareas,
                     FechaSiembra = fechaSiembra,
                     FechaCosechaEstimada = fechaCosecha,
-                    Estado = estado,
+                    TipoCultivoId = tipoId,
+                    EstadoCultivoId = estadoId,
                     ColorHex = color,
                     ZonaGeografica = zona,
                     Notas = nota,
@@ -135,7 +154,6 @@ namespace AgroLinkIA.INF.Persistencia
             return lista;
         }
 
-        // ── Duración realista del ciclo por cultivo ────────────────────
         private static int ObtenerDuracionCiclo(string cultivo)
         {
             return cultivo switch
@@ -164,7 +182,6 @@ namespace AgroLinkIA.INF.Persistencia
             };
         }
 
-        // ── Hectáreas realistas por cultivo ───────────────────────────
         private static decimal ObtenerHectareas(string cultivo)
         {
             var (min, max) = cultivo switch
